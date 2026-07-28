@@ -1,9 +1,9 @@
 /*
- * Bootloader Linker Script — bootloader.ld
+ * bootloader.ld — Linker Script (16KB Bootloader Partition)
  *
- * Partition Memory Map:
- *   Flash 16KB: 0x08000000 - 0x08003FFF
- *   SRAM  20KB: 0x20000000 - 0x20004FFF
+ * Flash layout: Bootloader 16KB | App 47KB | Metadata 1KB
+ * The bootloader is confined to the first 16KB so it can never
+ * overwrite itself during a firmware update.
  */
 
 ENTRY(Reset_Handler)
@@ -14,14 +14,16 @@ MEMORY
     SRAM  (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
 }
 
-_estack = ORIGIN(SRAM) + LENGTH(SRAM);
+_estack = ORIGIN(SRAM) + LENGTH(SRAM);     /* 0x20005000 — top of stack */
 
-_app_start      = 0x08004000;
+/* Addresses used by bootloader C code */
+_app_start      = 0x08004000;   /* where application flash begins */
 _app_end        = 0x0800FC00;
-_metadata_start = 0x0800FC00;
+_metadata_start = 0x0800FC00;   /* CRC, size, version, magic */
 
 SECTIONS
 {
+    /* Vector table — must be at the very start of flash */
     .isr_vector :
     {
         . = ALIGN(4);
@@ -29,6 +31,7 @@ SECTIONS
         . = ALIGN(4);
     } > FLASH
 
+    /* Code + read-only data */
     .text :
     {
         . = ALIGN(4);
@@ -40,6 +43,7 @@ SECTIONS
         _etext = .;
     } > FLASH
 
+    /* Initialized variables — stored in Flash, copied to SRAM at boot */
     _sidata = LOADADDR(.data);
 
     .data :
@@ -52,6 +56,7 @@ SECTIONS
         _edata = .;
     } > SRAM AT> FLASH
 
+    /* Zero-initialized variables — zeroed by startup code */
     .bss :
     {
         . = ALIGN(4);

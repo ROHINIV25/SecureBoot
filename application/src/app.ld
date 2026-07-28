@@ -1,14 +1,15 @@
 /*
- * Application Linker Script — app.ld
+ * app.ld — Linker Script (Application Partition)
  *
- * Target Flash origin relocated to 0x08004000 (after 16KB bootloader).
+ * Origin: 0x08004000 (after the 16KB bootloader).
+ * The bootloader sets VTOR to this address before jumping here.
  */
 
 ENTRY(Reset_Handler)
 
 MEMORY
 {
-    FLASH (rx)  : ORIGIN = 0x08004000, LENGTH = 47K
+    FLASH (rx)  : ORIGIN = 0x08004000, LENGTH = 47K     /* after bootloader */
     SRAM  (rwx) : ORIGIN = 0x20000000, LENGTH = 20K
 }
 
